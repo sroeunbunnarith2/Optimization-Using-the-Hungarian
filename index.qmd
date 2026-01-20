@@ -1,0 +1,145 @@
+---
+title: "Assignment Optimization Using the Hungarian Method"
+subtitle: "Minmize total delivery cost or time"
+---
+
+# 1. Introduction
+
+Efficient order fulfillment is a critical challenge in e-commerce marketplaces. Olist, a Brazilian e-commerce platform, connects a large number of independent sellers with customers across multiple regions. Improper assignment of customer orders to sellers can lead to higher delivery costs, longer delivery times, and reduced customer satisfaction.
+
+This project aims to optimize the assignment of customer orders to eligible sellers in order to minimize total delivery cost while adhering to operational constraints. The optimization is modeled as a classical assignment problem and solved using the Hungarian Method, which guarantees a globally optimal solution. The assignment respects three main business rules:
+
+1. Each order is assigned to exactly one seller.
+
+2. Only single-category orders are considered.
+
+3. Sellers must sell the order’s product category.
+
+# 2. Methodology (Workflow)
+
+The workflow for solving the order assignment problem is composed of the following steps:
+
+1. **Data Collection and Integration**
+- Load relevant datasets from the Olist public repository, including orders, order items, product information, and seller information.
+
+2. **Data Cleaning and Preprocessing**
+
+- Filter out multi-category orders, ensuring that only single-category orders remain.
+
+- Remove incomplete or missing records, such as orders with missing delivery cost data.
+
+3. **Feature Engineering and Cost Computation**
+
+- Merge order items with products and sellers to identify eligible sellers for each order.
+
+- Compute the delivery cost for each valid (order, seller) pair, forming the basis of the cost matrix.
+
+4. **Cost Matrix Construction**
+
+- Construct a cost matrix where rows represent orders, columns represent sellers, and each cell contains the delivery cost for assigning that order to that seller.
+
+- Invalid assignments (sellers that do not sell the order’s category) are encoded with a very high cost to prevent selection.
+
+5. **Optimization Using the Hungarian Method**
+
+- Apply the Hungarian Method (via linear_sum_assignment in Python) to determine the optimal assignment of orders to sellers that minimizes total delivery cost.
+
+6. **Result Extraction and Analysis**
+
+- Extract the optimal assignment from the solution, compute the total delivery cost, and validate that all constraints are satisfied.
+
+# 3. Data Overview
+
+The optimization utilizes multiple Olist datasets:
+
+| Dataset                         | Description                                                                        |
+| ------------------------------- | ---------------------------------------------------------------------------------- |
+| `olist_orders_dataset.csv`      | Contains order-level information, including purchase timestamp and delivered date. |
+| `olist_order_items_dataset.csv` | Contains details of products in each order, seller IDs, and shipping costs.        |
+| `olist_products_dataset.csv`    | Provides product categories for all products.                                      |
+| `olist_sellers_dataset.csv`     | Contains seller IDs and location information.                                      |
+
+The datasets are linked through the keys order_id, product_id, and seller_id. Combining these datasets enables construction of valid (order, seller) pairs with associated delivery costs for optimization.
+
+# 4. Data Source Mapping
+
+The relational mapping for data integration is as follows:
+
+| Dataset     | Key Field       | Mapped To   | Purpose                                   |
+| ----------- | --------------- | ----------- | ----------------------------------------- |
+| Orders      | `order_id`      | Order Items | Link orders to purchased items            |
+| Order Items | `product_id`    | Products    | Identify product category                 |
+| Order Items | `seller_id`     | Sellers     | Determine seller eligibility              |
+| Order Items | `freight_value` | Orders      | Represents delivery cost for optimization |
+
+This mapping ensures that only feasible seller-order pairs are considered and that delivery costs are correctly calculated.
+
+# 5. Mathematical Formulation
+
+The order-to-seller assignment problem is modeled as a constrained optimization problem using the classical assignment problem framework.
+
+### Sets
+
+Let:
+
+-  O = \{$o_1$, $o_2$, $\dots$, $o_n$\}  be the set of valid single-category orders  
+-  S = \{$s_1$, $s_2$, $\dots$, $s_m$\}  be the set of eligible sellers  
+
+---
+
+### Parameters
+
+-  $c_{ij}$ : Delivery cost or delivery time if order  $o_i$ is assigned to seller  $s_j$   
+- If seller  $s_j$  does not sell the category of order $o_i$ , then:
+  $c_{ij} = \infty$
+
+---
+
+### Decision Variable
+
+
+$x_{ij}$ = $\begin{cases} 1, & \text{if order } o_i \text{ is assigned to seller } s_j \\ 0, & \text{otherwise}\end{cases}$
+
+---
+
+### Objective Function
+
+The objective is to minimize the total delivery cost or delivery time:
+
+
+$\min$ $\sum_{i \in O}$ $\sum_{j \in S} c_{ij} x_{ij}$
+
+
+---
+
+### Constraints
+
+#### Constraint 1: Each order is assigned to exactly one seller
+
+
+$\sum_{j \in S} x_{ij} = 1$, $\quad \forall i \in O$
+
+
+---
+
+#### Constraint 2: Category compatibility constraint
+
+
+$x_{ij} = 0$ $\quad \text{if seller }$ $s_j$ $\text{does not sell the category of order } o_i$
+
+
+---
+
+#### Constraint 3: Binary decision variable
+
+
+$x_{ij} \in \{0,1\}$
+
+
+---
+
+This formulation guarantees that each order is assigned to exactly one eligible seller and that the total delivery cost is minimized.
+
+# Conclusion
+
+By integrating the datasets, constructing a valid cost matrix, and applying the Hungarian Method, the project provides an optimal assignment of orders to sellers while respecting operational rules. The model ensures minimized total delivery cost, improved seller utilization, and operational feasibility, offering a scalable solution for real-world e-commerce logistics optimization.
